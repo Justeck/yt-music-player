@@ -1,0 +1,126 @@
+# The custom update channel (docs/fork-maintenance.md): merges upstream's
+# main into this fork, stamps the next custom-vX.Y.Z version, runs the test
+# suite as a regression gate, builds the signed Windows updates and publishes
+# them as a release the app checks for. A failure at any step after the merge
+# leaves the published releases — and every installed app — untouched and
+# opens an issue reporting it.
+name: Custom release
+
+on:
+  schedule:
+    - cron: "23 5 * * 1" # Mondays 05:23 UTC, after upstream's usual week
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even when upstream has no new commits
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: custom-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Sync with upstream
+        id: sync
+        run: |
+          git remote add upstream https://github.com/xlanstar/yt-music-player.git
+          git fetch --tags upstream
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Upstream is already merged."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            if ! git merge --no-edit upstream/main; then
+              echo "::error::upstream/main did not merge cleanly; resolve it by hand and rerun with force"
+              git merge --abort || true
+              exit 1
+            fi
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+        # A merge conflict fails the job here, before any version is stamped
+        # or tag pushed: nothing published moves, the issue below reports it.
+
+      - name: Version
+        if: steps.sync.outputs.changed == 'true' || inputs.force == true || github.event_name == 'workflow_dispatch'
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ steps.sync.outputs.changed }}" != "true" ] && [ "${{ inputs.force }}" != "true" ]; then
+            echo "No new upstream commits and not forced; nothing to release."
+            exit 0
+          fi
+          ver=$(scripts/custom-release.sh version)
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=custom-v$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp version and changelog
+        if: steps.version.outputs.version != ''
+        run: scripts/custom-release.sh stamp
+
+      - name: Regression tests
+        if: steps.version.outputs.version != ''
+        run: go test ./...
+
+      - name: Commit, tag and push
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -m "custom-v${{ steps.version.outputs.version }}: sync with upstream"
+          git tag "custom-v${{ steps.version.outputs.version }}"
+          git push origin "HEAD:${{ github.ref_name }}"
+          git push origin "custom-v${{ steps.version.outputs.version }}"
+
+      - name: Build and upload the signed updates
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+          scripts/build.sh -platform windows/amd64,windows/arm64 -upload
+
+      - name: Publish the release
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "custom-v${{ steps.version.outputs.version }}" --draft=false
+
+      - name: Report a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create custom-release-failure --color e11d21 --description "A custom release run failed" 2>/dev/null || true
+          gh issue create \
+            --title "Custom release failed ($(date -u +%Y-%m-%d))" \
+            --label custom-release-failure \
+            --body "The [custom release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) failed. Installed apps keep their working version — nothing is published until the release goes live — but the channel is stale until this is fixed. See the run log for the failing step."

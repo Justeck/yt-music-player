@@ -1,5 +1,11 @@
 # Building this fork on Windows (custom builds)
 
+> **The supported way is the custom update channel** (see
+> [docs/fork-maintenance.md](docs/fork-maintenance.md)): the *Custom release*
+> workflow builds, signs and publishes `custom-vX.Y.Z` releases, and the
+> installed app updates itself from them. The manual procedure below is only
+> for local experiments and for the one-time bootstrap install.
+
 The official releases are built by `go tool mygo build`, which stamps two things
 the binaries need. A plain `go build` must stamp them by hand, or the app and
 the daemon disagree and the app shows *"Can't reach the background player"* /

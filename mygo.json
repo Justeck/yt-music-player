@@ -15,8 +15,9 @@
     "source": "en"
   },
   "updates": {
-    "publicKey": "wRLqR/n4BxqZcAEGgSrKhCyHHOSvzaDB4y5I8yGQ0tw=",
-    "github": "xlanstar/yt-music-player"
+    "publicKey": "zGB9FU60DbF1ugVgea1Jv/gH1VXAFArm7igJk5oJJb0=",
+    "github": "Justeck/yt-music-player",
+    "tagPrefix": "custom-v"
   },
   "macos": {
     "minimumSystemVersion": "13.0",

@@ -295,8 +295,13 @@ func TestLibraryLoadsFailsAndRetries(t *testing.T) {
 		t.Errorf("library albums wrong, texts %q", tt.Texts())
 	}
 	click(t, tt, "Songs")
-	if !tt.HasText("Carrier Wave by Nova Static") || tt.HasText("Rewind by Kasette") {
+	if !tt.HasText("Carrier Wave by Nova Static") {
 		t.Errorf("library songs wrong, texts %q", tt.Texts())
+	}
+	// Up next lists the whole queue, so the placeholder's songs read on
+	// the page too; the check is scoped to the songs table's rows.
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "Rewind by Kasette"); ok {
+		t.Errorf("placeholder songs in the library, texts %q", tt.Texts())
 	}
 	// Fetched once per session.
 	click(t, tt, "Home")

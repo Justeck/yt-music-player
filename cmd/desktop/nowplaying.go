@@ -40,7 +40,7 @@ func (a *app) nowPlaying(c *ui.Context, offset float32) {
 		if a.panel.tab == tabLyrics {
 			a.lyricsTab(c)
 		} else {
-			ui.Scroll(c.Key(tabQueue)).Grow(1).Children(func() { a.queueView(c) })
+			a.queueView(c)
 		}
 	})
 }
@@ -68,24 +68,37 @@ func (a *app) panelTabs(c *ui.Context) {
 
 func (a *app) queueView(c *ui.Context) {
 	s := a.currentSong()
-	ui.Column(c).Padding(th.Space(1), th.Space(5), th.Space(6)).Gap(th.Space(4.5)).Children(func() {
-		// A full view shows the song itself.
-		if !a.full.isFull() {
-			a.panelSong(c, &s)
+	next := a.upNext()
+	// The whole queue, as a list: a long queue builds only the rows in
+	// view, as the Queue page's does. Row 0 is the head, the song and
+	// the Up next eyebrow; the songs follow by key.
+	list := ui.List(c, &a.panel.list, len(next)+1).Grow(1).
+		Padding(th.Space(1), th.Space(5), th.Space(6))
+	list.ItemKey(func(i int) any {
+		if i == 0 {
+			return pageHeaderKey
 		}
-		ui.Column(c).Gap(th.Space(1)).MarginTop(th.Space(1.5)).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).MarginBottom(th.Space(2)).Children(func() {
-				eyebrow(c, locales.UpNext()).Grow(1)
-				ui.Row(c).Gap(th.Space(1.5)).AlignItems(ui.Center).Children(func() {
-					ui.Icon(c, icRadio).Size(13, 13).TextColor(th.Color.Faint)
-					ui.Text(c, a.bar.fromAlbum(s.Album)).FontSize(th.Type.Small).TextColor(th.Color.Faint).SingleLine()
+		return next[i-1].ID
+	})
+	list.Rows(func(r ui.ListRow) {
+		if r.Index == 0 {
+			ui.Column(c).Gap(th.Space(4.5)).Children(func() {
+				// A full view shows the song itself.
+				if !a.full.isFull() {
+					a.panelSong(c, &s)
+				}
+				ui.Row(c).AlignItems(ui.Center).MarginTop(th.Space(1.5)).MarginBottom(th.Space(2)).Children(func() {
+					eyebrow(c, locales.UpNext()).Grow(1)
+					ui.Row(c).Gap(th.Space(1.5)).AlignItems(ui.Center).Children(func() {
+						ui.Icon(c, icRadio).Size(13, 13).TextColor(th.Color.Faint)
+						ui.Text(c, a.bar.fromAlbum(s.Album)).FontSize(th.Type.Small).TextColor(th.Color.Faint).SingleLine()
+					})
 				})
 			})
-			ui.Column(c).Margin(0, -th.Space(2)).FocusGroup(ui.Vertical).Children(func() {
-				for _, next := range a.upNext() {
-					a.songRow(c, next, songRowOpts{art: 42, isCompact: true})
-				}
-			})
+			return
+		}
+		ui.Column(c).Margin(0, -th.Space(2), th.Space(1)).FocusGroup(ui.Vertical).Children(func() {
+			a.songRow(c, next[r.Index-1], songRowOpts{art: 42, isCompact: true})
 		})
 	})
 }

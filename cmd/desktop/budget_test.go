@@ -20,40 +20,45 @@ type frameBudget struct {
 }
 
 // frameBudgets are BenchmarkPages' ceilings, live KB some 15% over today's.
+// The now-playing panel's Up next is a ui.List of the whole queue, and a
+// list's shown rows cost about an alloc a frame each, MyGo's own: its
+// layout re-measures the rows it shows every frame, whatever they hold.
+// The Queue page's rows pay the same, so the pages that show the panel
+// carry the rows it lists over theirs.
 var frameBudgets = map[string]frameBudget{
-	"Home":              {30, 1160, 1, 4460}, // 26 allocs, 1008 B, 3873 KB today.
-	"Explore":           {11, 540, 1, 3910},  // 9 allocs, 464 B, 3395 KB today.
-	"Library/Playlists": {27, 1500, 1, 2770}, // 23 allocs, 1296 B, 2408 KB today.
-	"Library/Songs":     {33, 2060, 1, 3850}, // 28 allocs, 1800 B, 3346 KB today.
-	"Library/Albums":    {29, 1900, 1, 2850}, // 25 allocs, 1648 B, 2471 KB today.
-	"Library/Artists":   {29, 1880, 1, 2840}, // 25 allocs, 1632 B, 2462 KB today.
-	"Album":             {21, 1170, 1, 2450}, // 18 allocs, 1032 B, 2128 KB today.
-	"Playlist":          {21, 1170, 1, 3090}, // 18 allocs, 1032 B, 2681 KB today.
-	"LikedMusic":        {20, 1100, 1, 2830}, // 17 allocs, 968 B, 2455 KB today.
-	"Search":            {15, 1180, 1, 2530}, // 13 allocs, 1024 B, 2197 KB today.
+	"Home":              {41, 1440, 1, 4460}, // 38 allocs, 1392 B, 3921 KB today.
+	"Explore":           {24, 880, 1, 3910},  // 21 allocs, 848 B, 3422 KB today.
+	"Library/Playlists": {38, 1740, 1, 3040}, // 35 allocs, 1680 B, 2890 KB today.
+	"Library/Songs":     {43, 2240, 1, 4020}, // 40 allocs, 2168 B, 3831 KB today.
+	"Library/Albums":    {40, 2100, 1, 3090}, // 37 allocs, 2032 B, 2943 KB today.
+	"Library/Artists":   {40, 2090, 1, 3080}, // 37 allocs, 2016 B, 2935 KB today.
+	"Album":             {33, 1450, 1, 2750}, // 30 allocs, 1400 B, 2616 KB today.
+	"Playlist":          {33, 1450, 1, 3330}, // 30 allocs, 1400 B, 3166 KB today.
+	"LikedMusic":        {32, 1380, 1, 3150}, // 29 allocs, 1336 B, 3003 KB today.
+	"Search":            {28, 1460, 1, 2630}, // 25 allocs, 1408 B, 2506 KB today.
 	"Home/PanelHidden":  {25, 980, 1, 4280},  // 21 allocs, 848 B, 3719 KB today.
 	"Home/Lyrics":       {30, 1160, 1, 4420}, // 26 allocs, 1008 B, 3838 KB today.
 	// The equalizer only paints: the frame builds once.
-	"Home/Playing":       {30, 1160, 1, 4460}, // 27 allocs, 1136 B, 3876 KB today.
-	"Library/Songs/2000": {33, 2060, 1, 5220}, // 28 allocs, 1800 B (as 18 songs), 4532 KB today.
+	"Home/Playing":       {42, 1570, 1, 4460}, // 39 allocs, 1520 B, 3923 KB today.
+	"Library/Songs/2000": {43, 2240, 1, 5220}, // 40 allocs, 2168 B (as 18 songs), 4943 KB today.
 	// The covers' pixels at the size they show.
-	"Library/Albums/Thumbnails": {29, 1900, 1, 9020}, // 25 allocs, 1648 B, 7840 KB today.
+	"Library/Albums/Thumbnails": {40, 2100, 1, 9020}, // 37 allocs, 2032 B, 8191 KB today.
 	// Some 90 covers of 352 px.
-	"Home/Feed": {30, 1160, 1, 55300}, // 26 allocs, 1008 B, 48082 KB today.
+	"Home/Feed": {41, 1440, 1, 55300}, // 38 allocs, 1392 B, 48110 KB today.
 	// The page's covers and those of Home artwork's memory keeps, not
 	// all those MyGo's states of Home keep (releaseBitmap).
-	"Library/Playlists/AfterFeed": {27, 1500, 1, 51600}, // 23 allocs, 1296 B, 44888 KB today.
-	"Playlist/2000":               {21, 1170, 1, 5470},  // 18 allocs, 1032 B, 4749 KB today.
+	"Library/Playlists/AfterFeed": {38, 1740, 1, 51600}, // 35 allocs, 1680 B, 44565 KB today.
+	"Playlist/2000":               {33, 1450, 1, 5470},  // 30 allocs, 1400 B, 5121 KB today.
 	// The sheet's radios and segmented controls, MyGo's, built only while
 	// it is open; a disabled switch's Opacity paints a layer (MyGo 0.8).
-	"Home/Appearance": {74, 2580, 1, 5510}, // 64 allocs, 2240 B, 4789 KB today, with the background player's switches.
-	"LikedMusic/2000": {20, 1100, 1, 5960}, // 17 allocs, 968 B, 5181 KB today.
+	"Home/Appearance": {79, 2710, 1, 5510}, // 76 allocs, 2624 B, 4834 KB today, with the background player's switches.
+	"LikedMusic/2000": {32, 1380, 1, 5960}, // 29 allocs, 1336 B, 5573 KB today.
 	// ListState.Reorder makes each row built a drag source: 14 allocs,
 	// MyGo's (list.go's dragFrom), by the rows shown, not the queue's.
-	"Queue":      {36, 1460, 1, 3890}, // 31 allocs, 1184 B, 3375 KB today.
-	"Queue/2000": {36, 1460, 1, 5490}, // 31 allocs, 1184 B (as 18 songs), 4771 KB today.
+	"Queue":      {46, 1610, 1, 4010}, // 43 allocs, 1552 B, 3819 KB today.
+	"Queue/2000": {46, 1610, 1, 5700}, // 43 allocs, 1552 B (as 18 songs), 5430 KB today.
 	// Home builds hidden behind it, keeping its state: Home's allocations.
-	"Cover":        {30, 1160, 1, 3790}, // 26 allocs, 1008 B, 3294 KB today.
+	"Cover":        {50, 1590, 1, 3970}, // 47 allocs, 1536 B, 3777 KB today.
 	"Cover/Lyrics": {30, 1160, 1, 3640}, // 26 allocs, 1008 B, 3161 KB today.
 	// Home/PanelHidden's: Home behind it, no panel.
 	"LyricsView": {25, 980, 1, 3460}, // 21 allocs, 848 B, 3002 KB today.
@@ -106,28 +111,30 @@ type interactionBudget struct {
 // interactionBudgets are BenchmarkInteractions' ceilings; builds are exact:
 // the Tester's clock stands still, so a hover settles its 20 frames, each
 // built, at the input's instant. The hero's slow posed thumbnails are held
-// per build; hovers, up to 400 ms an op, take fewer runs.
+// per build; hovers, up to 400 ms an op, take fewer runs. The Up next
+// panel's ui.List adds ~11 allocs to every build a hover settles, so the
+// hover budgets carry the panel's rows as frameBudgets do.
 var interactionBudgets = map[string]interactionBudget{
 	// The row's fade only paints; its Add to queue button, built while
 	// hovered, makes MyGo's ~3.9 KB record of its color's fade.
-	"HoverRows":  {36, 9930, 1, 20, false},   // 31 allocs, 8628 B today.
-	"HoverCards": {598, 23240, 20, 3, false}, // 520 allocs, 20160 B today.
-	"HoverPlay":  {600, 31140, 20, 3, false}, // 522 allocs, 27072 B today, Add to queue's fade as HoverRows'.
-	"HoverHero":  {31, 1180, 20, 3, true},    // 26 allocs, 1009 B a build today.
+	"HoverRows":  {46, 9930, 1, 20, false},   // 43 allocs, 8998 B today.
+	"HoverCards": {790, 29200, 20, 3, false}, // 760 allocs, 27840 B today.
+	"HoverPlay":  {792, 36400, 20, 3, false}, // 762 allocs, 34752 B today, Add to queue's fade as HoverRows'.
+	"HoverHero":  {41, 1460, 20, 3, true},    // 38 allocs, 1392 B a build today.
 	// The placeholder's painted sleeves.
-	"HoverHero/Painted": {601, 23290, 20, 3, false}, // 520 allocs, 20160 B today.
+	"HoverHero/Painted": {790, 29200, 20, 3, false}, // 760 allocs, 27840 B today.
 	// Rows coming into view, their text laid out anew, then the row the
 	// scroll brought under the pointer built hovered.
-	"ScrollSongs": {435, 29630, 2, 10, false}, // 371 allocs, 25765 B today.
+	"ScrollSongs": {530, 32800, 2, 10, false}, // 510 allocs, 31355 B today.
 	// 3 builds deleting a letter, 2 typing one: 53 over 21 ops.
-	"TypeSearch":  {114, 8130, 2.53, 20, false}, // 102 allocs, 7023 B today.
-	"LibraryTabs": {114, 52500, 1, 8, false},    // 106 allocs, 45652 B today.
+	"TypeSearch":  {152, 9050, 2.53, 20, false}, // 146 allocs, 8666 B today.
+	"LibraryTabs": {130, 52500, 1, 8, false},    // 125 allocs, 46116 B today.
 	// With the other front-end's request and ytmd's work, in this process.
-	"remote-event": {79, 3880, 1, 20, false}, // 68 allocs, 3370 B today.
+	"remote-event": {83, 3880, 1, 20, false}, // 80 allocs, 3785 B today.
 	// The event's 2000 IDs decode, as on any page (remote's Mirror); the
 	// page derives only its title's line.
-	"QueueEvent":     {2380, 172760, 1, 20, false}, // 2069 allocs, 150169 B today.
-	"HoverQueueRows": {38, 8370, 1, 20, false},     // 33 allocs, 7277 B today.
+	"QueueEvent":     {2380, 172760, 1, 20, false}, // 2081 allocs, 150575 B today.
+	"HoverQueueRows": {48, 8370, 1, 20, false},     // 45 allocs, 7622 B today.
 }
 
 func TestBudgetInteractions(t *testing.T) {

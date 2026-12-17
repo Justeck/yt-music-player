@@ -131,6 +131,9 @@ type searchState struct {
 type panelState struct {
 	isShown bool
 	tab     int
+	// list is the Up next list's scroll and focus, kept while the
+	// Lyrics tab shows or the panel hides.
+	list ui.ListState
 }
 
 // pageState is what pages keep while another page shows.

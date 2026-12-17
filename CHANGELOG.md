@@ -6,6 +6,7 @@ What changes for users, by version ([Semantic Versioning](https://semver.org)). 
 
 ### Added
 
+- The now-playing panel's *Up next* lists the whole queue, scrollable, no longer only the next few songs.
 - Drag the gap beside the now-playing panel to make it wider or narrower; the app remembers its width. Appearance's *Use the theme's* puts it back.
 - **Local music:** the sidebar's *Local* page shows the albums and folders of audio files on your own disk, and plays them at their full resolution — a 24-bit/96 kHz FLAC plays as it is, read straight from the file. Point it at your folders in `local.json` in the app's config folder (`%AppData%\yt-music-player` on Windows, `~/Music` to start), then hit the refresh on the page. Cover art comes from the files themselves.
 

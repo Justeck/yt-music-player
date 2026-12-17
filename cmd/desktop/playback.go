@@ -116,11 +116,9 @@ func (a *app) currentSong() catalog.Song {
 	return m.v
 }
 
-// upNextCount is how many songs the queue panel shows after the current.
-const upNextCount = 8
-
-// upNext returns the songs Next would go through, up to upNextCount, in
-// play order and wrapping when repeating, without the current one.
+// upNext returns the songs Next would go through, the whole queue after
+// the current, in play order, without the current one: the panel scrolls
+// through all of it, however long the queue runs.
 func (a *app) upNext() []catalog.Song {
 	m := &a.memo.upNext
 	if !m.stale(a.playingKey()) {
@@ -128,14 +126,7 @@ func (a *app) upNext() []catalog.Song {
 	}
 	st, queue := a.mirror.State(), a.mirror.Queue()
 	songs := m.v[:0]
-	for ahead := 1; ahead < len(queue) && ahead <= upNextCount; ahead++ {
-		i := st.Index + ahead
-		if i >= len(queue) {
-			if st.Repeat != api.RepeatAll && st.Repeat != api.RepeatOne {
-				break
-			}
-			i -= len(queue)
-		}
+	for i := st.Index + 1; i < len(queue); i++ {
 		if s, ok := a.song(queue[i]); ok {
 			songs = append(songs, s)
 		}

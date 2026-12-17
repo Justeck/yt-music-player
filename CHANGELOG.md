@@ -15,6 +15,7 @@ What changes for users, by version ([Semantic Versioning](https://semver.org)). 
 
 ### Fixed
 
+- A local song plays when the app starts and a queue is restored, without the Local page being opened first: the player now scans the local folders when a local song is asked for, instead of passing its `local:` ID to YouTube Music, which answered *invalid video id* and skipped past every local song.
 - On Windows, a local song plays when clicked: its file path's drive letter kept a stray slash (`/C:/…`), so the player looked for `\C:\…` and every local song failed with a path error.
 - On Windows, a local album's cover shows in the library: its file URL's drive letter kept the same stray slash, so the artwork loader read no cover and every local release kept the generated placeholder.
 - In a narrow window with the now-playing panel open, song tables on playlists and the Queue show every title and artist again; the Album column and, if still short, the covers give up their room, and Sign in no longer slips under the panel.

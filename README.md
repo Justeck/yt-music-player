@@ -7,7 +7,10 @@
 
 A lightweight YouTube Music desktop player for macOS, Linux and Windows. Native, GPU-drawn UI in Go with [MyGo](https://mygo.egoist.dev): no Electron, no webview but the sign-in window, about 65 MB of memory, no frames drawn when idle.
 
+> **This is a fork.** The app is [xlanstar's](https://github.com/xlanstar/yt-music-player) — all of it, right down to the terminal player. This fork adds one thing: **local audio playback**, because I wanted my own files in the same player I already used for YouTube Music. Nothing else is changed on purpose; upstream keeps flowing in. See [About this fork](#about-this-fork) below.
+
 - Home, Explore, search, albums, playlists, your library and liked songs
+- **Local music:** a *Local* page for the audio files on your own disk, played at full resolution
 - Queue, shuffle, repeat, media keys
 - Cover view: the song playing, its cover filling the window, with its lyrics and queue beside it
 - Lyrics view: the song's lyrics alone, in time, filling the window
@@ -16,7 +19,15 @@ A lightweight YouTube Music desktop player for macOS, Linux and Windows. Native,
 
 > Not affiliated with YouTube or Google.
 
+## Local music
+
+The sidebar's **Local** page shows the albums and folders of audio files on your own disk, and plays them at their full resolution — a 24-bit/96 kHz FLAC plays as it is, read straight from the file, not streamed or resampled. Point it at your folders in `local.json` in the app's config folder (`%AppData%\yt-music-player` on Windows, `~/Music` to start), then hit the refresh on the page. Cover art comes from the files themselves.
+
 ## Install
+
+**From this fork** (Windows): the `-setup.exe` on [Releases](../../releases), which also carries the app's self-updates from this repository's own channel.
+
+**From upstream** (macOS, Linux — unchanged by the fork):
 
 | System | How |
 |---|---|
@@ -78,6 +89,18 @@ prek run --all-files                                       # every check; must p
 ```
 
 Tools are pinned in `.tool-versions`; `prek install` adds the checks as pre-commit and commit-msg hooks. Project rules: [AGENTS.md](AGENTS.md); layout: [docs/architecture.md](docs/architecture.md). Releasing: [docs/release.md](docs/release.md). Performance: [docs/performance.md](docs/performance.md).
+
+## About this fork
+
+A maintained fork of [xlanstar/yt-music-player](https://github.com/xlanstar/yt-music-player) that adds local audio playback and nothing more:
+
+- **Upstream stays current.** A weekly GitHub Actions job merges upstream's `main` in, runs the test suite as a regression gate, builds, and publishes. A failed merge or test never publishes — the last good release and every installed app stay as they are, and an issue reports the failure. Details: [docs/fork-maintenance.md](docs/fork-maintenance.md).
+- **Own update channel.** The app self-updates from this repository's releases (`custom-vX.Y.Z` tags), signed with the fork's own key. Your music, settings, playlists and sign-in live in the config directory and survive every update.
+- **What the fork adds:** the Local page and full-resolution local playback, a scrollable *Up next* queue listing the whole queue, a resizable now-playing panel, and a handful of Windows fixes. All of it is in the [changelog](CHANGELOG.md).
+
+### A note to @xlanstar
+
+If you see this: the local player is yours to take. I'd be genuinely happy if you pulled the code into the original repo and built on it yourself — it's MIT-licensed like everything else here, and the app was always going to be better with it. The fork exists because I wanted the feature now, not as a claim on anything.
 
 ## License
 

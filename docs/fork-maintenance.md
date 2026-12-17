@@ -37,7 +37,16 @@ lives outside that folder and is never touched.
 ## The workflow (`.github/workflows/custom-release.yml`)
 
 Runs Mondays 05:23 UTC, or on demand (`workflow_dispatch`, with a `force`
-input to build even when upstream has not moved). One job does:
+input to build even when upstream has not moved). Two jobs, split the way
+upstream splits its own CI:
+
+- **tests** (macOS) — steps 1–5 below. The pixel-exact layout and lyrics
+  tests were tuned against macOS font metrics (upstream runs every Go test
+  on macOS), so the regression gate runs there.
+- **build** (Ubuntu) — steps 6–7 below, checked out at the new tag. Ubuntu's
+  NSIS builds the Windows installers, as upstream's release workflow does.
+
+The tests job does:
 
 1. **Sync** — fetch `upstream/main` and merge it into the branch the workflow
    runs on. Nothing new and not forced → exit quietly.
@@ -48,6 +57,9 @@ input to build even when upstream has not moved). One job does:
    the CHANGELOG's *Unreleased* section into a new version section.
 4. **Regression gate** — `go test ./...`.
 5. **Commit, tag, push** the branch and the `custom-vX.Y.Z` tag.
+
+The build job does:
+
 6. **Build** — `scripts/build.sh -platform windows/amd64,windows/arm64
    -upload`: signs the update archives and manifests, creates the draft
    release, uploads the assets.

@@ -4,6 +4,11 @@
 # them as a release the app checks for. A failure at any step after the merge
 # leaves the published releases — and every installed app — untouched and
 # opens an issue reporting it.
+#
+# Two runners, as upstream splits them: the tests run on macOS, where the
+# pixel-exact layout and lyrics tests were tuned (upstream's CI runs every
+# Go test on macOS); the build runs on Ubuntu, whose NSIS makes the Windows
+# installers, as upstream's release workflow does.
 name: Custom release
 
 on:
@@ -23,12 +28,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 40
     permissions:
       contents: write
       issues: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +81,6 @@ jobs:
           fi
           ver=$(scripts/custom-release.sh version)
           echo "version=$ver" >> "$GITHUB_OUTPUT"
-          echo "tag=custom-v$ver" >> "$GITHUB_OUTPUT"
 
       - name: Stamp version and changelog
         if: steps.version.outputs.version != ''
@@ -99,22 +105,52 @@ jobs:
           git push origin "HEAD:${{ github.ref_name }}"
           git push origin "custom-v${{ steps.version.outputs.version }}"
 
+      - name: Report a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create custom-release-failure --color e11d21 --description "A custom release run failed" 2>/dev/null || true
+          gh issue create \
+            --title "Custom release failed: tests ($(date -u +%Y-%m-%d))" \
+            --label custom-release-failure \
+            --body "The [custom release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) failed before publishing. Installed apps keep their working version — nothing is published until the release goes live — but the channel is stale until this is fixed. See the run log for the failing step."
+
+  build:
+    needs: tests
+    if: needs.tests.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: custom-v${{ needs.tests.outputs.version }}
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+
       - name: Build and upload the signed updates
-        if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
-          scripts/build.sh -platform windows/amd64,windows/arm64 -upload
+        run: scripts/build.sh -platform windows/amd64,windows/arm64 -upload
 
       - name: Publish the release
-        if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release edit "custom-v${{ steps.version.outputs.version }}" --draft=false
+        run: gh release edit "custom-v${{ needs.tests.outputs.version }}" --draft=false
 
       - name: Report a failure
         if: failure()
@@ -124,6 +160,6 @@ jobs:
         run: |
           gh label create custom-release-failure --color e11d21 --description "A custom release run failed" 2>/dev/null || true
           gh issue create \
-            --title "Custom release failed ($(date -u +%Y-%m-%d))" \
+            --title "Custom release failed: build ($(date -u +%Y-%m-%d))" \
             --label custom-release-failure \
-            --body "The [custom release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) failed. Installed apps keep their working version — nothing is published until the release goes live — but the channel is stale until this is fixed. See the run log for the failing step."
+            --body "The [custom release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) failed while building or publishing. Installed apps keep their working version — an unpublished draft is invisible to them — but the channel is stale until this is fixed. See the run log for the failing step."

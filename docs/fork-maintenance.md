@@ -72,6 +72,26 @@ existing release — and every installed app — untouched. The final step opens
 an issue titled *Custom release failed* with a link to the run (this needs
 the repo's Issues enabled — they are).
 
+## Upstream workflows on this fork
+
+Upstream ships three workflows; here is how each behaves here:
+
+- **`ci.yml` — disabled on this fork.** It runs prek lint plus four race-detector
+  test jobs, all on macOS arm64, on every push and on a weekly Monday schedule.
+  The fork's macOS arm64 runner pool frequently fails to acquire runners
+  (15–19 minute queues ending in "not acquired by Runner"), so it failed on
+  every push and emailed a *Run failed* notification each time. The disable is
+  a fork-level setting (Actions → workflow → *Disable*), not a file edit, so
+  upstream merges keep the file and the disable persists. Our own
+  `custom-release.yml` carries the release gate (Ubuntu, four font-metric
+  skips) plus the non-blocking macOS full suite, so test coverage is not lost —
+  only the per-push lint/race runs. Re-enable it if ever wanted:
+  `gh api -X PUT repos/Justeck/yt-music-player/actions/workflows/458192409/enable`
+  (or via the Actions tab). Note the weekly schedule would resume with it too.
+- **`release.yml` — active, dormant.** Triggered only by `v*` tags; our
+  releases use the `custom-v*` prefix, so it never fires.
+- **`website.yml` — active.** Ubuntu-only, passes fine.
+
 ## Manual operations
 
 ### Resolving a merge conflict

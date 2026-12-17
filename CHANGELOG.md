@@ -4,6 +4,8 @@ What changes for users, by version ([Semantic Versioning](https://semver.org)). 
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-17
+
 ### Added
 
 - The now-playing panel's *Up next* lists the whole queue, scrollable, no longer only the next few songs.

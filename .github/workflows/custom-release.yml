@@ -78,6 +78,9 @@ jobs:
 
       - name: Stamp version and changelog
         if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: scripts/custom-release.sh stamp
 
       - name: Regression tests

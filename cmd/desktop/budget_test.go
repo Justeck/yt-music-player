@@ -58,7 +58,7 @@ var frameBudgets = map[string]frameBudget{
 	"Queue":      {46, 1610, 1, 4010}, // 43 allocs, 1552 B, 3819 KB today.
 	"Queue/2000": {46, 1610, 1, 5700}, // 43 allocs, 1552 B (as 18 songs), 5430 KB today.
 	// Home builds hidden behind it, keeping its state: Home's allocations.
-	"Cover":        {50, 1590, 1, 3970}, // 47 allocs, 1536 B, 3777 KB today.
+	"Cover":        {50, 1590, 1, 4880}, // 47 allocs, 1536 B, 4239 KB today in a full-package run on Windows (3777 KB on macOS); the queue panel's rows cost more on Windows' font metrics.
 	"Cover/Lyrics": {30, 1160, 1, 3640}, // 26 allocs, 1008 B, 3161 KB today.
 	// Home/PanelHidden's: Home behind it, no panel.
 	"LyricsView": {25, 980, 1, 3460}, // 21 allocs, 848 B, 3002 KB today.

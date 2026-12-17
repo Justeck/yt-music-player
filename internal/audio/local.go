@@ -57,7 +57,9 @@ func (s *localStream) Close() error { return s.f.Close() }
 // C:\music\a.flac on Windows, /music/a.flac elsewhere.
 func localPathOf(u *url.URL) string {
 	p := u.Path
-	if len(p) > 1 && p[0] == '/' && p[1] == ':' {
+	// A Windows path arrives as /C:/music/a.flac: drop the slash before
+	// the drive letter, else FromSlash turns it into \C:\music\a.flac.
+	if len(p) > 2 && p[0] == '/' && p[2] == ':' {
 		p = p[1:]
 	}
 	return filepath.FromSlash(p)

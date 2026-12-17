@@ -16,8 +16,8 @@ func queueApp(t *testing.T) (*app, *ui.Tester) {
 	t.Helper()
 	a := idleApp(t)
 	tt := newTester(a)
-	// The sidebar's pages are ⌘1 to ⌘4.
-	tt.Key(ui.Cmd, ui.Key4)
+	// The sidebar's pages are ⌘1 to ⌘5.
+	tt.Key(ui.Cmd, ui.Key5)
 	frames(tt, 2)
 	wantPath(t, a, pathQueue)
 	// Motions stand still on the Tester's clock: unfinished, the page

@@ -51,10 +51,15 @@ func sessionOver(src catalog.Source, cat *catalog.Catalog) (*Session, chan func(
 	var fetches fetchstate.Registry
 	s := New(Options{
 		Daemon: instantDaemon{}, Source: src, Post: func(fn func()) { q <- fn },
-		Fetches: &fetches, Loader: loader.New(src, &fetches, cat, func(func()) {}), Catalog: cat,
+		Fetches: &fetches, Loader: loader.New(localSource{src}, &fetches, cat, func(func()) {}), Catalog: cat,
 	})
 	return s, q
 }
+
+// localSource adds the loader's Local to a daemon-side source with none.
+type localSource struct{ catalog.Source }
+
+func (localSource) Local(context.Context) (catalog.Library, error) { return catalog.Library{}, nil }
 
 // decodedLikes answers Liked music as the remote Client decodes it
 // (catalogtest.Decoded), every string a copy of its own, the IDs too.

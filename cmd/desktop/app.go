@@ -137,6 +137,7 @@ type panelState struct {
 type pageState struct {
 	mood    int
 	library [len(libraryTabs)]ui.ListState
+	local   ui.ListState
 	queue   queueState
 }
 

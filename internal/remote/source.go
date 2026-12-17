@@ -53,6 +53,13 @@ func (c *Client) Library(ctx context.Context) (catalog.Library, error) {
 	return resultOf(r, err, func(r *api.Reply) *catalog.Library { return r.Library })
 }
 
+// Local is the local library, through the daemon: audio files on this PC.
+// A daemon without a local source answers errUnknownMethod.
+func (c *Client) Local(ctx context.Context) (catalog.Library, error) {
+	r, err := c.Call(ctx, api.Call{Method: api.MethodLocal})
+	return resultOf(r, err, func(r *api.Reply) *catalog.Library { return r.Library })
+}
+
 // SignIn has the daemon clean, check and store credentials.
 func (c *Client) SignIn(ctx context.Context, credentials string) (catalog.Account, error) {
 	r, err := c.Call(ctx, api.Call{Method: api.MethodSignIn, SignIn: &api.SignInArgs{Credentials: credentials}})

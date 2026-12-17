@@ -20,9 +20,10 @@ const (
 	Library
 	Liked
 	Lyrics
+	Local
 )
 
-var kindNames = [...]string{"none", "album", "playlist", "home", "explore", "account", "library", "liked", "lyrics"}
+var kindNames = [...]string{"none", "album", "playlist", "home", "explore", "account", "library", "liked", "lyrics", "local"}
 
 // String returns k's name for logs.
 func (k Kind) String() string {

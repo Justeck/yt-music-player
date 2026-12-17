@@ -11,7 +11,10 @@ import (
 	"image/color"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -395,6 +398,10 @@ func (l *Loader) fetch(u string) ([]byte, error) {
 }
 
 func (l *Loader) download(u string) ([]byte, error) {
+	// A file:// URL is a local file, as the local library's covers are.
+	if path, ok := strings.CutPrefix(u, "file://"); ok {
+		return l.downloadFile(path)
+	}
 	req, err := http.NewRequestWithContext(l.ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -425,6 +432,28 @@ func (l *Loader) download(u string) ([]byte, error) {
 	}
 	if len(data) > maxBody {
 		return nil, fmt.Errorf("artwork: %s: over %d bytes", u, maxBody)
+	}
+	return data, nil
+}
+
+// downloadFile reads a file:// URL's path. Windows paths carry a drive
+// letter after the URL's leading slash (file:///C:/...), which is not part
+// of the path on disk.
+func (l *Loader) downloadFile(path string) ([]byte, error) {
+	if len(path) > 1 && path[0] == '/' && path[1] == ':' {
+		path = path[1:]
+	}
+	f, err := os.Open(filepath.FromSlash(path))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	data, err := io.ReadAll(io.LimitReader(f, maxBody+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxBody {
+		return nil, fmt.Errorf("artwork: %s: over %d bytes", path, maxBody)
 	}
 	return data, nil
 }

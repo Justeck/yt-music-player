@@ -18,7 +18,7 @@ import (
 // Call is a request to a Source; it blocks until the test sends a Reply.
 type Call struct {
 	// Kind is "album", "playlist", "search", "home", "explore", "lyrics",
-	// "account", "library", "like", "signin" or "signout". ID is the ID,
+	// "account", "library", "local", "like", "signin" or "signout". ID is the ID,
 	// the query, "+id" to like or "-id" to unlike, or the credentials.
 	Kind, ID string
 	Ctx      context.Context
@@ -124,6 +124,12 @@ func (s Source) Account(ctx context.Context) (catalog.Account, error) {
 // Library asks for "library".
 func (s Source) Library(ctx context.Context) (catalog.Library, error) {
 	reply := s.ask(ctx, "library", "")
+	return reply.Library, reply.Err
+}
+
+// Local asks for "local": the audio files on this PC.
+func (s Source) Local(ctx context.Context) (catalog.Library, error) {
+	reply := s.ask(ctx, "local", "")
 	return reply.Library, reply.Err
 }
 

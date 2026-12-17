@@ -32,6 +32,8 @@ func resourceAt(loc string) fetchstate.Resource {
 		return loader.HomeRes
 	case pathExplore:
 		return loader.ExploreRes
+	case pathLocal:
+		return loader.LocalRes
 	}
 	for _, route := range idRoutes {
 		rest, ok := strings.CutPrefix(path, route.prefix)

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"yt-music-player/internal/catalog"
 	"yt-music-player/internal/fetchstate"
 	"yt-music-player/internal/session"
@@ -206,11 +207,20 @@ func (a *app) collectionActions(c *ui.Context, songs []catalog.Song) {
 		if iconButton(c, "enqueue", icListPlus, locales.AddToQueue(), btnAction, enqueue).Clicked() {
 			a.enqueueAll(c, songs)
 		}
-		iconButton(c, "save", icPlus, locales.SaveToLibrary(), btnAction, iconOpts{})
-		iconButton(c, "download", icDownload, locales.Download(), btnAction, iconOpts{})
+		// Local songs live on this PC already: nothing to save or download.
+		if !isLocalCollection(songs) {
+			iconButton(c, "save", icPlus, locales.SaveToLibrary(), btnAction, iconOpts{})
+			iconButton(c, "download", icDownload, locales.Download(), btnAction, iconOpts{})
+		}
 		more := iconButton(c, "more", icMore, locales.More(), btnAction, enqueue)
 		more.PopoverMenuButton(func(m *ui.Menu) { a.collectionMenu(c, m, songs) })
 	})
+}
+
+// isLocalCollection reports whether the collection's songs are this
+// PC's own files, by the local library's ID prefix.
+func isLocalCollection(songs []catalog.Song) bool {
+	return len(songs) > 0 && strings.HasPrefix(songs[0].ID, "local:")
 }
 
 // collectionMenu is an album's or playlist's More menu: its songs, all at

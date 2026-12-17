@@ -18,6 +18,7 @@ const (
 	pathExplore    = "/explore"
 	pathLibrary    = "/library" // ?tab=songs|albums|artists; none for playlists
 	pathLiked      = "/liked"
+	pathLocal      = "/local"
 	pathQueue      = "/queue"
 	pathSearch     = "/search"
 	albumPrefix    = "/album/"
@@ -35,6 +36,7 @@ const (
 	routeExplore
 	routeLibrary
 	routeLiked
+	routeLocal
 	routeQueue
 	routeAlbum
 	routePlaylist
@@ -45,7 +47,7 @@ const (
 // routePatterns match one path each, so the order they are tried in
 // changes no outcome.
 var routePatterns = [routeCount]string{
-	pathHome, "/", pathExplore, pathLibrary, pathLiked, pathQueue, albumPrefix + "{id}", playlistPrefix + "{id}", pathSearch,
+	pathHome, "/", pathExplore, pathLibrary, pathLiked, pathLocal, pathQueue, albumPrefix + "{id}", playlistPrefix + "{id}", pathSearch,
 }
 
 // pages builds the routed page, one scroller whose position the router
@@ -65,6 +67,9 @@ func (a *app) pages(c *ui.Context, width float32) {
 		case routeLiked:
 			r.Title(locales.LikedMusic())
 			a.likedPage(c, width)
+		case routeLocal:
+			r.Title(locales.NavLocal())
+			scrollPage(c, func() { a.localPage(c, width) })
 		case routeQueue:
 			r.Title(locales.Queue())
 			a.queuePage(c, width)
@@ -110,6 +115,8 @@ func routeOf(path string) int {
 		return routeLibrary
 	case pathLiked:
 		return routeLiked
+	case pathLocal:
+		return routeLocal
 	case pathQueue:
 		return routeQueue
 	case pathSearch:

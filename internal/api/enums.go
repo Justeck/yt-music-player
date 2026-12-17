@@ -51,6 +51,10 @@ const (
 	MethodSignOut
 	MethodRefresh
 	MethodLyrics
+	// Local asks for the local library: files on this PC, scanned and
+	// played without the network. Added last, so every earlier number
+	// keeps its place.
+	MethodLocal
 	numMethods
 )
 
@@ -91,6 +95,7 @@ var methods = [numMethods]struct {
 	MethodSignOut:       {"SignOut", noArgs},
 	MethodRefresh:       {"Refresh", noArgs},
 	MethodLyrics:        {"Lyrics", refArgs},
+	MethodLocal:         {"Local", noArgs},
 }
 
 // IsValid reports whether m is a method of this Proto.

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -137,6 +138,11 @@ func (d *fakeDaemon) SignIn(string, func(catalog.Account, error)) {
 func (d *fakeDaemon) CancelSignIn()       {}
 func (d *fakeDaemon) SignOut(func(error)) { d.calls = append(d.calls, "SignOut") }
 
+// localSource adds the loader's Local to a source with none.
+type localSource struct{ catalog.Source }
+
+func (localSource) Local(context.Context) (catalog.Library, error) { return catalog.Library{}, nil }
+
 // harness is a model over fakes and a Source, on the test's goroutine,
 // its UI thread; it renders without colors.
 type harness struct {
@@ -158,7 +164,7 @@ func newHarness(t testing.TB, src catalog.Source) *harness {
 	posts := newPoster()
 	fetches := &fetchstate.Registry{}
 	cat := catalog.New(nil, nil, nil)
-	load := loader.New(src, fetches, cat, posts.post)
+	load := loader.New(localSource{src}, fetches, cat, posts.post)
 	load.Debounce = 0
 	h := &harness{t: t, ctl: &fakeCtl{}, mirror: &fakeMirror{}, sup: &fakeSup{}, daemon: &fakeDaemon{}, clock: epoch}
 	h.mirror.setQueue(catalog.Placeholder().Songs)

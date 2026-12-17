@@ -48,7 +48,8 @@ func (s *Service) dispatch(c *conn, id uint32, cl *api.Call) {
 		st := s.status()
 		c.reply(id, &api.Reply{Status: &st})
 	case api.MethodSearch, api.MethodAlbum, api.MethodPlaylist, api.MethodHome,
-		api.MethodExplore, api.MethodAccount, api.MethodLibrary, api.MethodLyrics:
+		api.MethodExplore, api.MethodAccount, api.MethodLibrary, api.MethodLyrics,
+		api.MethodLocal:
 		s.fetch(c, id, cl)
 	case api.MethodLike:
 		like := cl.Like
@@ -246,6 +247,18 @@ func ask(ctx context.Context, src catalog.Source, cl *api.Call) *api.Reply {
 		var lyrics catalog.Lyrics
 		lyrics, err = src.Lyrics(ctx, cl.Ref.ID)
 		r.Lyrics = &lyrics
+	case api.MethodLocal:
+		// Not every source serves the local library; the ones that do
+		// say so with a Local method of their own.
+		if l, ok := src.(interface {
+			Local(ctx context.Context) (catalog.Library, error)
+		}); ok {
+			var lib catalog.Library
+			lib, err = l.Local(ctx)
+			r.Library = &lib
+		} else {
+			err = errUnknownMethod
+		}
 	default:
 		err = errUnknownMethod
 	}

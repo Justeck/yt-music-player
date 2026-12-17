@@ -64,6 +64,20 @@ func (msgs Messages) NavLibrary() string {
 	return Catalog.Format(msgs.locale, "navLibrary", nil)
 }
 
+// NavLocal says "Local"
+// in the language the app shows.
+//
+// The page of the user's own audio files on this PC.
+func NavLocal() string { return In(i18n.Locale()).NavLocal() }
+
+// NavLocal says "Local"
+// in the language of msgs.
+//
+// The page of the user's own audio files on this PC.
+func (msgs Messages) NavLocal() string {
+	return Catalog.Format(msgs.locale, "navLocal", nil)
+}
+
 // NavSearch says "Search"
 // in the language the app shows.
 func NavSearch() string { return In(i18n.Locale()).NavSearch() }
@@ -484,6 +498,50 @@ func MoodSleep() string { return In(i18n.Locale()).MoodSleep() }
 // in the language of msgs.
 func (msgs Messages) MoodSleep() string {
 	return Catalog.Format(msgs.locale, "moodSleep", nil)
+}
+
+// LocalFolders says "Folders"
+// in the language the app shows.
+//
+// The section header of the Local page's top-level music folders.
+func LocalFolders() string { return In(i18n.Locale()).LocalFolders() }
+
+// LocalFolders says "Folders"
+// in the language of msgs.
+//
+// The section header of the Local page's top-level music folders.
+func (msgs Messages) LocalFolders() string {
+	return Catalog.Format(msgs.locale, "localFolders", nil)
+}
+
+// LocalFailed says "Couldn’t load your local music"
+// in the language the app shows.
+func LocalFailed() string { return In(i18n.Locale()).LocalFailed() }
+
+// LocalFailed says "Couldn’t load your local music"
+// in the language of msgs.
+func (msgs Messages) LocalFailed() string {
+	return Catalog.Format(msgs.locale, "localFailed", nil)
+}
+
+// LocalEmptyTitle says "No local music yet"
+// in the language the app shows.
+func LocalEmptyTitle() string { return In(i18n.Locale()).LocalEmptyTitle() }
+
+// LocalEmptyTitle says "No local music yet"
+// in the language of msgs.
+func (msgs Messages) LocalEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "localEmptyTitle", nil)
+}
+
+// LocalEmptyDetail says "Add folders of audio files to local.json in the app's config folder, then reload."
+// in the language the app shows.
+func LocalEmptyDetail() string { return In(i18n.Locale()).LocalEmptyDetail() }
+
+// LocalEmptyDetail says "Add folders of audio files to local.json in the app's config folder, then reload."
+// in the language of msgs.
+func (msgs Messages) LocalEmptyDetail() string {
+	return Catalog.Format(msgs.locale, "localEmptyDetail", nil)
 }
 
 // HomeFailed says "Couldn’t load your home"

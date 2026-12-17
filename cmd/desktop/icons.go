@@ -41,6 +41,7 @@ var (
 	icHome         = mustIcon("house")
 	icCompass      = mustIcon("compass")
 	icLibrary      = mustIcon("library")
+	icLocal        = mustIcon("list-music")
 	icSearch       = mustIcon("search")
 	icPlay         = mustFilledIcon("play")
 	icPause        = mustFilledIcon("pause")

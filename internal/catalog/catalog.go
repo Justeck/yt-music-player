@@ -9,8 +9,9 @@ import "strings"
 type Art string
 
 // IsURL reports artwork to fetch, not a generated cover as the placeholder's.
+// Local covers are file:// URLs, read from the local library's art cache.
 func (a Art) IsURL() bool {
-	return strings.HasPrefix(string(a), "https://") || strings.HasPrefix(string(a), "http://")
+	return strings.HasPrefix(string(a), "https://") || strings.HasPrefix(string(a), "http://") || strings.HasPrefix(string(a), "file://")
 }
 
 // Song is a track.

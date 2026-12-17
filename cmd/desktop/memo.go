@@ -26,6 +26,9 @@ type viewMemo struct {
 	libPlaylists kept[uint64, []cardText]
 	libAlbums    kept[feedKey, []cardText]
 	libArtists   kept[feedKey, []cardText]
+	// The local page's cards, by the catalog's Gen: KeepLocal bumps it.
+	localFolders kept[uint64, []catalog.Playlist]
+	localAlbums  kept[uint64, []cardText]
 	// typed is by the query typed, found by the query whose results show.
 	typed      kept[string, typedText]
 	found      kept[foundKey, foundText]

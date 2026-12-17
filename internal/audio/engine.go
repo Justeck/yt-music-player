@@ -74,9 +74,11 @@ type place struct{ at, seconds float64 }
 type load struct {
 	n      uint64
 	media  Media
-	src    *httpSource // set once opening starts
-	stream *opusStream // set with out
-	out    output      // nil until ready
+	src    *httpSource  // set once opening starts
+	stream *opusStream  // set with out; nil for a local file
+	local  *localStream // set with out for a file:// URL
+	out    output       // nil until ready
+	rate   int          // the stream's frame rate; opusRate until known
 	// startAt is where it plays from once ready.
 	startAt float64
 
@@ -123,8 +125,12 @@ func (e *engine) Load(media Media, at float64) {
 // open fetches the stream's header and makes its output.
 func (e *engine) open(l *load) {
 	u, err := url.Parse(l.media.URL)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http" && u.Scheme != "file") {
 		e.fail(l.n, errors.New("audio: bad stream URL"))
+		return
+	}
+	if u.Scheme == "file" {
+		e.openLocal(l, u)
 		return
 	}
 	// What the decoder reaches names l by number: MyGo never frees a player
@@ -155,7 +161,46 @@ func (e *engine) open(l *load) {
 		_ = stream.Close()
 		return
 	}
-	l.stream, l.out, l.isReady = stream, out, true
+	l.stream, l.out, l.rate, l.isReady = stream, out, opusRate, true
+	out.setVolume(e.volume)
+	if l.startAt > 0 {
+		out.Seek(seconds(l.startAt))
+	}
+	if l.wantsPlay {
+		e.startLocked(l)
+	}
+	e.emitLocked(l, Event{Kind: StreamReady})
+	e.mu.Unlock()
+	e.publish()
+}
+
+// openLocal makes the output of a file:// stream: the file, decoded as it
+// plays, at its own rate.
+func (e *engine) openLocal(l *load, u *url.URL) {
+	ls, err := newLocalStream(localPathOf(u))
+	if err != nil {
+		e.fail(l.n, err)
+		return
+	}
+	e.mu.Lock()
+	if e.cur != l {
+		e.mu.Unlock()
+		_ = ls.Close()
+		return
+	}
+	l.local = ls
+	e.mu.Unlock()
+
+	out := e.newOutput(ls)
+	out.onEnd(func() { e.ended(l.n) })
+	e.mu.Lock()
+	if e.cur != l {
+		e.mu.Unlock()
+		out.Close()
+		_ = ls.Close()
+		return
+	}
+	l.out, l.rate, l.isReady = out, ls.SampleRate(), true
 	out.setVolume(e.volume)
 	if l.startAt > 0 {
 		out.Seek(seconds(l.startAt))
@@ -201,6 +246,9 @@ func (e *engine) dropLocked() {
 	if l.src != nil {
 		_ = l.src.Close()
 	}
+	if l.local != nil {
+		_ = l.local.Close()
+	}
 }
 
 func stopTimer(t *time.Timer) {
@@ -227,7 +275,7 @@ func (e *engine) startLocked(l *load) {
 	switch {
 	case l.isStalled:
 		e.armStallLocked(l, 0)
-	case l.src.isWaiting():
+	case l.src != nil && l.src.isWaiting():
 		e.watchStallLocked(l)
 	}
 }
@@ -378,8 +426,24 @@ func (e *engine) sourceWaits(n uint64, waiting bool) {
 // have played what was decoded before the source began waiting; the
 // caller holds mu.
 func (e *engine) watchStallLocked(l *load) {
-	wait := time.Duration(float64(e.aheadLocked(l)-stallMargin) / opusRate * float64(time.Second))
+	wait := time.Duration(float64(e.aheadLocked(l)-stallMargin) / float64(e.rateLocked(l)) * float64(time.Second))
 	e.armStallLocked(l, max(wait, stallGrace))
+}
+
+// rateLocked is the current load's frame rate, opusRate until known.
+func (e *engine) rateLocked(l *load) int {
+	if l.rate > 0 {
+		return l.rate
+	}
+	return opusRate
+}
+
+// atEndLocked reports whether the current stream reached its end.
+func (e *engine) atEndLocked(l *load) bool {
+	if l.local != nil {
+		return l.local.atEnd.Load()
+	}
+	return l.stream != nil && l.stream.atEnd.Load()
 }
 
 func (e *engine) armStallLocked(l *load, wait time.Duration) {
@@ -392,7 +456,13 @@ func (e *engine) armStallLocked(l *load, wait time.Duration) {
 
 // aheadLocked is how many frames were decoded past what is heard.
 func (e *engine) aheadLocked(l *load) int64 {
-	return l.stream.decoded.Load() - int64(l.out.Position().Seconds()*opusRate)
+	decoded := int64(0)
+	if l.local != nil {
+		decoded = l.local.decoded.Load()
+	} else if l.stream != nil {
+		decoded = l.stream.decoded.Load()
+	}
+	return decoded - int64(l.out.Position().Seconds()*float64(e.rateLocked(l)))
 }
 
 // checkStall runs on the stall timer: it reports a stall that began, or
@@ -405,14 +475,14 @@ func (e *engine) checkStall(l *load) {
 	}
 	ahead := e.aheadLocked(l)
 	switch {
-	case l.isStalled && (ahead >= resumeAhead || l.stream.atEnd.Load()):
+	case l.isStalled && (ahead >= resumeAhead || e.atEndLocked(l)):
 		l.isStalled = false
 		e.emitLocked(l, Event{Kind: StreamPlaying})
 	case l.isStalled:
 		e.armStallLocked(l, stallPoll)
 		e.mu.Unlock()
 		return
-	case !l.src.isWaiting():
+	case l.src == nil || !l.src.isWaiting():
 		e.mu.Unlock()
 		return
 	case ahead > stallMargin:

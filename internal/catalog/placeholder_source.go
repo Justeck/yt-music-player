@@ -237,6 +237,14 @@ func (s *PlaceholderSource) Library(ctx context.Context) (Library, error) {
 	}, nil
 }
 
+// Local implements Source: the placeholder has no local library.
+func (s *PlaceholderSource) Local(ctx context.Context) (Library, error) {
+	if err := s.wait(ctx); err != nil {
+		return Library{}, err
+	}
+	return Library{}, nil
+}
+
 // Like implements Source. The last liked song goes first, as on YouTube
 // Music; an unknown song is ErrNotFound.
 func (s *PlaceholderSource) Like(ctx context.Context, songID string, liked bool) error {

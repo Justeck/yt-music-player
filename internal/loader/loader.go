@@ -26,6 +26,8 @@ import (
 var (
 	HomeRes    = fetchstate.Resource{Kind: fetchstate.Home}
 	ExploreRes = fetchstate.Resource{Kind: fetchstate.Explore}
+	// LocalRes is the local library: the audio files on this PC.
+	LocalRes = fetchstate.Resource{Kind: fetchstate.Local}
 )
 
 // LyricsRes is the fetch of a song's lyrics: Loaded ones are the
@@ -63,6 +65,9 @@ type Source interface {
 	Home(ctx context.Context) (catalog.Home, error)
 	Explore(ctx context.Context) (catalog.Explore, error)
 	Lyrics(ctx context.Context, songID string) (catalog.Lyrics, error)
+	// Local returns the local library; sources without one answer
+	// errUnknownMethod through remote.Client.
+	Local(ctx context.Context) (catalog.Library, error)
 }
 
 // Loader fetches the pages' resources and searches.
@@ -83,6 +88,7 @@ type Loader struct {
 	onLoad     loadCallback
 	home       catalog.Home
 	explore    catalog.Explore
+	local      catalog.Library
 
 	// searchJob runs the debounce, then the source's search for
 	// pendingQuery. wanted is the search page's query, "" off it.
@@ -203,6 +209,9 @@ func fetch(ctx context.Context, src Source, res fetchstate.Resource) (keep func(
 	case fetchstate.Explore:
 		explore, err := src.Explore(ctx)
 		return func(l *Loader) { l.KeepExplore(explore) }, err
+	case fetchstate.Local:
+		lib, err := src.Local(ctx)
+		return func(l *Loader) { l.KeepLocal(lib) }, err
 	case fetchstate.Lyrics:
 		lyrics, err := src.Lyrics(ctx, res.ID)
 		if err == nil && len(lyrics.Lines) == 0 {
@@ -291,6 +300,17 @@ func (l *Loader) KeepHome(home catalog.Home) {
 	l.home = home
 	l.cat.Add(shelfMusic(home.Shelves))
 	l.fetches.Set(HomeRes, fetchstate.Fetch{State: fetchstate.Loaded})
+}
+
+// Local returns the fetched local library; see Home.
+func (l *Loader) Local() *catalog.Library { return &l.local }
+
+// KeepLocal stores lib as the loaded local library and adds its music to
+// the catalog, so its songs and albums play and open like the rest.
+func (l *Loader) KeepLocal(lib catalog.Library) {
+	l.local = lib
+	l.cat.Add(lib.Songs, lib.Albums, lib.Playlists)
+	l.fetches.Set(LocalRes, fetchstate.Fetch{State: fetchstate.Loaded})
 }
 
 // KeepExplore stores explore as the loaded explore feed; see KeepHome.

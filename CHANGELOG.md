@@ -16,6 +16,7 @@ What changes for users, by version ([Semantic Versioning](https://semver.org)). 
 ### Fixed
 
 - On Windows, a local song plays when clicked: its file path's drive letter kept a stray slash (`/C:/…`), so the player looked for `\C:\…` and every local song failed with a path error.
+- On Windows, a local album's cover shows in the library: its file URL's drive letter kept the same stray slash, so the artwork loader read no cover and every local release kept the generated placeholder.
 - In a narrow window with the now-playing panel open, song tables on playlists and the Queue show every title and artist again; the Album column and, if still short, the covers give up their room, and Sign in no longer slips under the panel.
 - On Fedora 42 and other systems with an rpm older than 6, dnf can install and update the app from its package repository again: it refused the packages as unsigned.
 

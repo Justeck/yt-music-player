@@ -438,9 +438,9 @@ func (l *Loader) download(u string) ([]byte, error) {
 
 // downloadFile reads a file:// URL's path. Windows paths carry a drive
 // letter after the URL's leading slash (file:///C:/...), which is not part
-// of the path on disk.
+// of the path on disk: the colon sits at index 2 of /C:/..., not 1.
 func (l *Loader) downloadFile(path string) ([]byte, error) {
-	if len(path) > 1 && path[0] == '/' && path[1] == ':' {
+	if len(path) > 2 && path[0] == '/' && path[2] == ':' {
 		path = path[1:]
 	}
 	f, err := os.Open(filepath.FromSlash(path))

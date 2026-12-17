@@ -569,3 +569,26 @@ func TestOtherSizeShowsWhileLoading(t *testing.T) {
 		}
 	})
 }
+
+func TestDownloadFileURL(t *testing.T) {
+	dir := t.TempDir()
+	want := []byte("the cover, straight from the file")
+	name := filepath.Join(dir, "cover.jpg")
+	if err := os.WriteFile(name, want, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l, _ := newLoader(t, newServer(t), Options{})
+	// The local library names its covers the way locallib.fileURL does:
+	// on Windows a drive path /C:/... carries the URL's leading slash.
+	p := filepath.ToSlash(name)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	got, err := l.download("file://" + p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
